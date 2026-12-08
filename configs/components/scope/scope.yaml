@@ -12,8 +12,16 @@ scope:
     choose_version:
         dev:
             git-repository: https://gitlab.awi.de/paleodyn/Models/scope.git
-    clean_command: pip uninstall scope-coupler
-    comp_command: 'mkdir -p bin; pip install --user -e .; cp $(python -m site --user-base)/bin/scope ./bin'
+    clean_command: python -m pip uninstall -y scope-coupler
+    comp_command: 'mkdir -p bin; python -m pip install --user -e .; cp $(python -m site --user-base)/bin/scope ./bin'
     contact: "paul.gierz(at)awi.de"
     install_bins:
         - bin/scope
+
+computer:
+    choose_computer.name:
+        levante:
+            choose_general.execution_mode:
+                compile:
+                    load_python: True
+                    python_version: python3/2023.01-gcc-11.2.0
