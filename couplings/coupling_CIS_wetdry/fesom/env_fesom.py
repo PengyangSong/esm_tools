@@ -40,6 +40,49 @@ def _wetdry_chunk_tag(general):
     return f"{_ymd(cs)}-{_ymd(ce)}"
 
 
+def _prepare_partition_namelist(fesom, work_dir, mesh_dir):
+    """Use the YAML-selected runtime source and ESM-Tools' resolved changes."""
+    from copy import deepcopy
+    from pathlib import Path
+    from math import prod
+
+    import f90nml
+    from esm_runscripts.namelists import Namelist
+
+    source = fesom.get("config_sources", {}).get("config")
+    if not source:
+        source = os.path.join(fesom["namelist_dir"], "namelist.config")
+    model = {
+        "namelists": {"namelist.config": f90nml.read(source)},
+        "namelist_changes": {
+            "namelist.config": deepcopy(
+                fesom.get("namelist_changes", {}).get("namelist.config", {})
+            )
+        },
+    }
+    Namelist.nmls_remove(model)
+    Namelist.nmls_modify(model)
+    nml = model["namelists"]["namelist.config"]
+    machine = nml["machine"]
+    parts = machine["n_part"]
+    parts = parts if isinstance(parts, list) else [parts]
+    ranks = int(fesom["nproc"])
+    if (len(parts) != machine["n_levels"] or
+            any(not isinstance(p, int) or p <= 0 for p in parts) or
+            prod(parts) != ranks):
+        raise ValueError(
+            f"Wetdry partition mismatch: {source}, effective n_part={parts}, "
+            f"n_levels={machine['n_levels']}, fesom.nproc={ranks}. "
+            "Set fesom.add_namelist_changes.namelist.config.machine in the YAML."
+        )
+    # All runtime settings are retained; only the mesh path changes for this stage.
+    nml.setdefault("paths", {})["meshpath"] = mesh_dir.rstrip("/") + "/"
+    target = Path(work_dir) / "runtime_namelist.config"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    nml.write(str(target), force=True)
+    return str(target)
+
+
 def prepare_environment(config):
     """
     Build the shell environment dict for FESOM wetdry coupling scripts.
@@ -234,6 +277,13 @@ def prepare_environment(config):
         # the runscript if a different convention is used (e.g. year 0 restarts).
         "WETDRY_FESOM_RESTART_YEAR": str(int(general["chunk_start_date"].syear)-1),
     }
+
+    environment_dict["WETDRY_PARTITION_NAMELIST"] = _prepare_partition_namelist(
+        fesom,
+        environment_dict["WETDRY_SUBMESH_PARTITION_WORK_DIR"],
+        environment_dict["WETDRY_SUBMESH_DIR"],
+    )
+    environment_dict["WETDRY_FESOM_NPROC"] = int(fesom["nproc"])
 
     environment_dict["FUNCTION_PATH"] = os.path.dirname(os.path.abspath(__file__))
     print(environment_dict)

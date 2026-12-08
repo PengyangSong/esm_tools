@@ -526,8 +526,8 @@ function iterative_coupling_ice_fesom_wetdry_submesh_partition {
     typeset work rscript mesh_dir
 
     echo " --- wetdry submesh_partition: mesh ini + partitioning (fesom_ini, mesh_cst.nc, CDO flags) ---"
-    if [[ ! -f "${part_res}/namelist.config" ]] || [[ ! -f "${part_res}/gen_mesh_cst.R" ]]; then
-        echo "ERROR: missing ${part_res}/namelist.config or gen_mesh_cst.R"
+    if [[ ! -f "${WETDRY_PARTITION_NAMELIST:-}" ]] || [[ ! -f "${part_res}/gen_mesh_cst.R" ]]; then
+        echo "ERROR: missing YAML-derived WETDRY_PARTITION_NAMELIST or gen_mesh_cst.R"
         return 1
     fi
     if [[ ! -f "$subd/nod2d.out" ]]; then
@@ -551,12 +551,17 @@ function iterative_coupling_ice_fesom_wetdry_submesh_partition {
 
     export submesh_dir="$subd"
     mkdir -p "$work" || return 1
-    sed "s|^MeshPath=.*|MeshPath='${subd}/'|" "${part_res}/namelist.config" > "${work}/namelist.config" || return 1
+    cp "${WETDRY_PARTITION_NAMELIST}" "${work}/namelist.config" || return 1
 
     echo " *   fesom_ini ($fini) in $work"
     ( cd "$work" || exit 1
       "${fini}" > fesom_ini.out || exit 1
     ) || return 1
+
+    if [[ ! -s "${subd}/dist_${WETDRY_FESOM_NPROC}/rpart.out" ]]; then
+        echo "ERROR: partitioning did not produce dist_${WETDRY_FESOM_NPROC}/rpart.out under ${subd}"
+        return 1
+    fi
 
     echo " *   gen_mesh_cst.R -> ${subd}/mesh_cst.nc"
     "${rscript}" "${part_res}/gen_mesh_cst.R" "$subd" || return 1
@@ -590,7 +595,7 @@ function iterative_coupling_ice_fesom_generate_submesh {
     echo " PISM wetdry fields: ${COUPLE_DIR}/ice_ocean_wet_mask.nc ${COUPLE_DIR}/ice_shelf_base_geometry.nc ${COUPLE_DIR}/ice_shelf_base_level.nc"
     echo " WETDRY_UTILS=$wutils  WETDRY_CHUNK_TAG=${WETDRY_CHUNK_TAG:-?}"
 
-    if [[ ! -f "${wutils}/submesh_mapping.py" ]] || [[ ! -f "${wutils}/submesh_partition/namelist.config" ]] || [[ ! -f "${wutils}/submesh_partition/gen_mesh_cst.R" ]]; then
+    if [[ ! -f "${wutils}/submesh_mapping.py" ]] || [[ ! -f "${wutils}/submesh_partition/gen_mesh_cst.R" ]]; then
         echo "WARNING: utils/wetdry incomplete — skip wetdry mesh pipeline."
         return 0
     fi
