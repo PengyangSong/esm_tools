@@ -1372,7 +1372,7 @@ regrid_to_echam() {
         remapper=$2
         RES=${3:-${RES_echam}}
     if [[ "x$remapper" == "x" ]]; then
-		remapper=remapcon2
+		remapper=remapcon
 	fi
 	echo "                -   regridding $FILENAME to echam ${RES} grid with $remapper"
         cdo -s -P 28 \
