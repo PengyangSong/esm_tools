@@ -596,8 +596,8 @@ function iterative_coupling_ice_fesom_generate_submesh {
     echo " WETDRY_UTILS=$wutils  WETDRY_CHUNK_TAG=${WETDRY_CHUNK_TAG:-?}"
 
     if [[ ! -f "${wutils}/submesh_mapping.py" ]] || [[ ! -f "${wutils}/submesh_partition/gen_mesh_cst.R" ]]; then
-        echo "WARNING: utils/wetdry incomplete — skip wetdry mesh pipeline."
-        return 0
+        echo "ERROR: utils/wetdry incomplete — cannot build wetdry mesh."
+        return 1
     fi
 
     export WETDRY_WUTILS="$wutils"

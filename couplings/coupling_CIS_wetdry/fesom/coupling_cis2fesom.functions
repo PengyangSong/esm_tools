@@ -9,8 +9,8 @@ cis2fesom() {
         return 1
     fi
     . ${FUNCTION_PATH}/coupling_ice2fesom.functions
-    ice2fesom
+    ice2fesom || return 1
     . ${FUNCTION_PATH}/coupling_solidearth2fesom.functions
-    solidearth2fesom
+    solidearth2fesom || return 1
     echo "                ========== FESOM couple_in finished =========="
 }
