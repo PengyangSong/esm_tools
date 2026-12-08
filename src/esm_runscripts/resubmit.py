@@ -111,7 +111,7 @@ def end_of_experiment_all_models(config):
                 with open(logfile, "r") as open_logfile:
                     logfile_array = open_logfile.readlines()
                     for line in logfile_array:
-                        if "# Experiment over" in line:
+                        if "| PROGRESS | Experiment over" in line:
                             logger.info(f"    ...{setup_name} is done.")
                             experiment_done = True
                             break
